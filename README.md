@@ -16,3 +16,6 @@ Gioco di guida in pixel art: città vista di lato con ciclo giorno/notte, giro l
 ## Comandi
 →/D gas · ←/A freno · ↑↓ corsia · X/Z marce · Shift frizione · Spazio freno a mano · Invio entra · M motore · P mappa.
 Su touch: pedali GAS, FRENO e FRIZ. in basso.
+
+## Android
+APK sempre aggiornato: https://github.com/massxxx/giri-alti/releases/latest/download/GiriAlti.apk
