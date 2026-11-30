@@ -250,14 +250,15 @@ function setMoney(){$('money').innerHTML='€ '+fmt(S.money)+'<small>contanti</s
 
 /* ---------- pulsanti ---------- */
 const BTNS=[['auto',()=>S.auto?'CAMBIO AUTO':'MANUALE'],['clutch','FRIZIONE'],['tc','TC'],['launch','LAUNCH'],['abs','ABS'],['map','MAPPA'],['win','FINESTR.'],['exh',()=>S.exh?'SCARICO APERTO':'SCARICO'],['neon','NEON'],
- ['fari','FARI'],['abb','ABBAGL.'],['fog','FENDI'],['haz','4 FRECCE'],['cruise','CRUISE'],['eng',()=>car.on||car.crankT>0?'MOTORE ON':'MOTORE OFF'],['audio',()=>S.audio?'AUDIO ON':'AUDIO OFF'],['cplus','CLUSTER +'],['cminus','CLUSTER −'],['chide',()=>S.chide?'MOSTRA CLUSTER':'NASCONDI CLUSTER'],['help','COMANDI'],['reset','AZZERA PARZ.']];
+ ['fari','FARI'],['abb','ABBAGL.'],['fog','FENDI'],['haz','4 FRECCE'],['cruise','CRUISE'],['traf',()=>S.noTraf?'TRAFFICO OFF':'TRAFFICO ON'],['eng',()=>car.on||car.crankT>0?'MOTORE ON':'MOTORE OFF'],['audio',()=>S.audio?'AUDIO ON':'AUDIO OFF'],['cplus','CLUSTER +'],['cminus','CLUSTER −'],['chide',()=>S.chide?'MOSTRA CLUSTER':'NASCONDI CLUSTER'],['help','COMANDI'],['reset','AZZERA PARZ.']];
 $('btns').innerHTML=BTNS.map(b=>`<button data-b="${b[0]}"></button>`).join('');
 function updBtns(){for(const b of BTNS){const e=document.querySelector(`[data-b="${b[0]}"]`);e.textContent=typeof b[1]==='function'?b[1]():b[1];
- const on={auto:S.auto,clutch:S.clutch,fog:S.fog,chide:S.chide,tc:S.tc,launch:S.launch,abs:S.abs,win:S.win,exh:S.exh,neon:S.neon,fari:S.fari,abb:S.abb,haz:S.haz,cruise:car.cruise>0,eng:car.on,audio:S.audio}[b[0]];e.classList.toggle('on',!!on)}document.body.classList.toggle('manual',!S.auto&&S.clutch);$('hud').classList.toggle('hid',!!S.chide)}
+ const on={traf:!S.noTraf,auto:S.auto,clutch:S.clutch,fog:S.fog,chide:S.chide,tc:S.tc,launch:S.launch,abs:S.abs,win:S.win,exh:S.exh,neon:S.neon,fari:S.fari,abb:S.abb,haz:S.haz,cruise:car.cruise>0,eng:car.on,audio:S.audio}[b[0]];e.classList.toggle('on',!!on)}document.body.classList.toggle('manual',!S.auto&&S.clutch);$('hud').classList.toggle('hid',!!S.chide)}
 function act(k){audioInit();switch(k){
  case'auto':S.auto=!S.auto;if(!S.auto&&Math.abs(car.v)<1)car.gear=0;toast(S.auto?'Cambio automatico':'Cambio manuale: X marcia su, Z marcia giù');break;
  case'clutch':S.clutch=!S.clutch;if(S.clutch&&!S.auto&&Math.abs(car.v)<1)car.gear=0;toast(S.clutch?'Frizione manuale: tieni Shift (o il pedale FRIZ.) per cambiare e partire':'Frizione automatica');break;
  case'fog':S.fog=!S.fog;break;
+ case'traf':S.noTraf=!S.noTraf;if(S.noTraf)traffic=[];else if(mode==='free')for(let i=0;i<7;i++)spawnCar(true);toast(S.noTraf?'Strade libere: niente traffico':'Traffico attivo');break;
  case'cplus':S.cz=Math.min(1.6,+(S.cz+.1).toFixed(1));layout();break;
  case'cminus':S.cz=Math.max(.5,+(S.cz-.1).toFixed(1));layout();break;
  case'chide':S.chide=!S.chide;setTimeout(layout,0);break;
@@ -313,7 +314,7 @@ const MINIS=[['boost','TURBO bar',-.8,1.6],['water','ACQUA °C',40,130],['oilT',
 $('minis').innerHTML=MINIS.map(m=>`<div class="mg"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="25" fill="#0a0705" stroke="#3b2612" stroke-width="2"/><circle cx="28" cy="28" r="20" fill="none" stroke="#2a1709" stroke-width="4" stroke-dasharray="94 126" transform="rotate(135 28 28)"/><circle id="m${m[0]}" cx="28" cy="28" r="20" fill="none" stroke="#ff8a1f" stroke-width="4" stroke-dasharray="0 126" transform="rotate(135 28 28)"/><text id="v${m[0]}" x="28" y="33" fill="#ffae5a" font-family="VT323" font-size="15" text-anchor="middle"></text></svg>${m[1]}</div>`).join('');
 
 /* ---------- input ---------- */
-const keyAct={KeyX:'sup',KeyZ:'sdn',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Enter:'enter',KeyF:'enter',KeyM:'eng',KeyL:'fari',KeyH:'abb',KeyQ:'indL',KeyE:'indR',KeyK:'haz',KeyC:'cruise',KeyT:'tc',KeyG:'auto',KeyJ:'launch',KeyN:'neon',KeyV:'exh',KeyB:'win',KeyP:'map',KeyO:'fog'};
+const keyAct={KeyX:'sup',KeyZ:'sdn',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Enter:'enter',KeyF:'enter',KeyM:'eng',KeyL:'fari',KeyH:'abb',KeyQ:'indL',KeyE:'indR',KeyK:'haz',KeyC:'cruise',KeyT:'tc',KeyG:'auto',KeyJ:'launch',KeyN:'neon',KeyV:'exh',KeyB:'win',KeyP:'map',KeyO:'fog',KeyR:'traf'};
 function press(a){if(paused)return;switch(a){
  case'sup':shift(1);break;case'sdn':shift(-1);break;
  case'up':lane(1);break;case'down':lane(0);break;
@@ -437,7 +438,7 @@ const TCOL=['#9aa3b5','#b23a3a','#2c4f9e','#d9d9de','#2b2b33','#6a8f3a','#c9a43a
 function spawnCar(near){const r=Math.random,ahead=near||car.v>12||r()<.6;let x=ahead?car.x+(near?40+r()*420:320+r()*160):car.x-140;
  const ln=r()<.5?0:1;if(traffic.some(c=>c.lane===ln&&Math.abs(c.x-x)<26))return;
  const vd=(ln?55:42)/3.6+r()*25/3.6;traffic.push({x,lane:ln,v:ahead?vd:Math.max(vd,car.v+4),vd,col:TCOL[r()*TCOL.length|0],type:['sedan','sedan','hatch','van','wagon','coupe'][r()*6|0],wa:0,brake:false})}
-function trafficUpd(dt){
+function trafficUpd(dt){if(S.noTraf){traffic=[];return}
  if(traffic.length<9&&Math.random()<dt*3)spawnCar(false);
  for(const c of traffic){let lead=null,gap=1e9;
   for(const o of traffic){if(o!==c&&o.lane===c.lane&&o.x>c.x&&o.x-c.x<gap){gap=o.x-c.x;lead=o}}
@@ -753,7 +754,7 @@ function openHelp(){openModal(`<h2>Comandi</h2><div class="keys">
  <kbd>→ / D</kbd><span>Gas</span><kbd>← / A</kbd><span>Freno (da fermo, tenuto: retromarcia)</span><kbd>↑ ↓ / W S</kbd><span>Cambio corsia</span><kbd>X / Z</kbd><span>Marcia su / giù (cambio manuale)</span>
  <kbd>Spazio</kbd><span>Freno a mano</span><kbd>Invio / F</kbd><span>Entra nel luogo vicino</span><kbd>M</kbd><span>Accendi / spegni motore</span><kbd>L · H</kbd><span>Fari · abbaglianti</span>
  <kbd>Q · E · K</kbd><span>Freccia sinistra · destra · 4 frecce</span><kbd>C</kbd><span>Cruise control</span><kbd>T · G · J</kbd><span>Controllo trazione · cambio auto/manuale · launch control</span>
- <kbd>V · B · N · P · O</kbd><span>Scarico · finestrini · neon · mappa · fendinebbia</span><kbd>Shift</kbd><span>Frizione (cambio manuale con FRIZIONE attiva)</span></div>
+ <kbd>V · B · N · P · O</kbd><span>Scarico · finestrini · neon · mappa · fendinebbia</span><kbd>R</kbd><span>Traffico sì / no</span><kbd>Shift</kbd><span>Frizione (cambio manuale con FRIZIONE attiva)</span></div>
  <p>Pedali graduali: sulla tastiera tenendo premuto il gas sale piano piano; sul touch più in alto premi il pedale, più spingi. Con la frizione: frizione giù, metti la 1ª, dai gas e rilascia piano, se no il motore si spegne.</p>
  <p>Su telefono e tablet usa i pedali GAS e FRENO in basso. Il gioco si salva da solo su questo dispositivo.</p><div class="row2"><button class="bt" data-a="close">Ho capito</button></div>`)}
 function openRescue(){openModal(`<h2>Sei a secco</h2><p>Il carro attrezzi porta 10 litri di benzina per € 300.</p><div class="row2"><button class="bt" data-a="rescue">Chiama il soccorso</button></div>`)}
